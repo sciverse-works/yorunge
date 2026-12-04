@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#090e20">
+<meta name="description" content="Yörüngeni değiştir, enkazı atlat ve kendi rekorunu kır.">
+<title>Yörünge</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;font-family:system-ui,sans-serif;color:#f0f5ff;background:#090e20}
+body{margin:0;min-height:100svh;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 20%,#1e2859,#090e20 64%)}
+main{width:min(100% - 32px,560px);padding:24px 0}
+header,.bar,.stats{display:flex;align-items:center;justify-content:space-between;gap:12px}
+h1{margin:0;font-size:clamp(2rem,8vw,3.2rem);letter-spacing:-.07em}
+.stats{gap:16px}.stat{color:#abb9de;font-size:.875rem}.stat strong{display:block;color:#fff;font-size:1.25rem;font-variant-numeric:tabular-nums}
+.stage{position:relative;overflow:hidden;margin:14px 0;border-radius:24px;border:1px solid #34436e;background:#0c132c}
+canvas{display:block;width:100%;aspect-ratio:1;touch-action:manipulation}
+.overlay{position:absolute;inset:0;display:grid;place-content:center;text-align:center;padding:18px;background:#080e21ba}
+[hidden]{display:none!important}
+.panel{max-width:285px;padding:18px;background:#101933ef;border:1px solid #465584;border-radius:18px}
+h2{font-size:1.65rem;margin:0 0 8px}p{color:#c1cce9;line-height:1.45;margin:0 0 16px}
+button{font:inherit;font-weight:750;border:1px solid #526391;padding:10px 15px;min-height:44px;border-radius:11px;color:#eef5ff;background:#172445;cursor:pointer;touch-action:manipulation}
+button.primary{background:#8fffe1;color:#082c2a;border-color:#8fffe1}
+button:disabled{opacity:.48;cursor:default}button:focus-visible{outline:3px solid #ffe28f;outline-offset:3px}
+.bar button:first-child{flex:1}footer{margin-top:12px;color:#abb9de;font-size:.875rem;text-align:center}
+kbd{font:inherit;color:#fff}
+@media(max-height:700px) and (min-width:600px){main{width:min(100% - 32px,calc(100svh - 164px));padding:10px 0}}
+</style>
+</head>
+<body>
+<main>
+<header><h1>Yörünge</h1><div class="stats"><div class="stat">Puan<strong id="score">0</strong></div><div class="stat">Rekor<strong id="best">0</strong></div></div></header>
+<div class="stage">
+<canvas id="board" width="600" height="600" aria-label="İki dairesel yörüngeden oluşan oyun alanı"></canvas>
+<div class="overlay" id="overlay"><div class="panel"><h2 id="heading">Enkazı atlat</h2><p id="message">Gemini iki halka arasında geçir. Kırmızı enkazdan kaç, altın parçaları topla.</p><button id="action" class="primary">Başla</button></div></div>
+</div>
+<div class="bar"><button id="switchLane" disabled>Yörünge değiştir</button><button id="pause" disabled>Duraklat</button></div>
+<footer><kbd>Boşluk</kbd> ile yörünge değiştir · <kbd>P</kbd> ile duraklat</footer>
+</main>
+<script src="game.js"></script>
+</body>
+</html>
