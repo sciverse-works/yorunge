@@ -15,9 +15,44 @@ const stars = Array.from({ length: 135 }, (_, i) => [
   (i * 149.27) % 600, (i * i * 23.17) % 600, 0.55 + (i % 4) * 0.32
 ]);
 
+const shareButton = byId('share');
+const shareNote = byId('shareNote');
+const tick = 1 / 120;
+const publicUrl = 'https://sciverse-works.github.io/yorunge/';
+let mode = 'classic';
+let challengeDate = '';
+let seed = 0;
 let best = 0;
-try { best = Number(localStorage.getItem('yorunge-record')) || 0; } catch {}
-byId('best').textContent = best;
+let accumulator = 0;
+
+function dailyDate() {
+  return new Date(Date.now() + 3 * 3600000).toISOString().slice(0, 10);
+}
+
+function recordKey() {
+  return mode === 'daily' ? 'yorunge-daily-' + challengeDate : 'yorunge-record';
+}
+
+function loadRecord() {
+  best = 0;
+  try { best = Number(localStorage.getItem(recordKey())) || 0; } catch {}
+  byId('best').textContent = best;
+}
+
+function syncDate() {
+  challengeDate = dailyDate();
+  seed = Number(challengeDate.replaceAll('-', '')) >>> 0;
+  byId('dailyInfo').textContent = challengeDate.split('-').reverse().join('.') +
+    ' · Her gün Türkiye saatiyle 00.00’da yenilenir.';
+  loadRecord();
+}
+
+function random() {
+  if (mode !== 'daily') return Math.random();
+  seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
+  return seed / 4294967296;
+}
+
 let state = 'intro';
 let lane = 0;
 let radius = radii[0];
@@ -35,6 +70,10 @@ function openPanel(title, message, label) {
   byId('heading').textContent = title;
   byId('message').textContent = message;
   action.textContent = label;
+  shareButton.hidden = state !== 'over';
+  shareNote.hidden = true;
+  byId('classic').disabled = state === 'paused';
+  byId('daily').disabled = state === 'paused';
   overlay.hidden = false;
   pause.disabled = true;
   switchButton.disabled = true;
@@ -44,6 +83,9 @@ function openPanel(title, message, label) {
 function play() {
   state = 'playing';
   lastFrame = null;
+  accumulator = 0;
+  byId('classic').disabled = true;
+  byId('daily').disabled = true;
   overlay.hidden = true;
   pause.disabled = false;
   switchButton.disabled = false;
@@ -52,6 +94,7 @@ function play() {
 
 function start() {
   if (state !== 'paused') {
+    if (mode === 'daily') syncDate();
     lane = 0;
     radius = radii[0];
     elapsed = 0;
@@ -76,7 +119,7 @@ function finish() {
   if (record) {
     best = score;
     byId('best').textContent = best;
-    try { localStorage.setItem('yorunge-record', String(best)); } catch {}
+    try { localStorage.setItem(recordKey(), String(best)); } catch {}
   }
   byId('score').textContent = score;
   openPanel(record ? 'Yeni rekor!' : 'Enkaza çarptın', 'Puanın ' + score, 'Tekrar oyna');
@@ -91,11 +134,11 @@ function update(dt) {
   const speed = Math.min(3.3, 1.65 + elapsed * 0.024);
   radius += (radii[lane] - radius) * (1 - Math.exp(-dt * 23));
   if (elapsed >= nextWave) {
-    const hazardLane = Math.random() < 0.5 ? 0 : 1;
+    const hazardLane = random() < 0.5 ? 0 : 1;
     const distance = 2.15;
     objects.push({ distance, lane: hazardLane, gold: false });
-    if (Math.random() < 0.76) objects.push({ distance, lane: 1 - hazardLane, gold: true });
-    nextWave += Math.max(0.52, 1.21 - elapsed * 0.013) * (0.95 + Math.random() * 0.1);
+    if (random() < 0.76) objects.push({ distance, lane: 1 - hazardLane, gold: true });
+    nextWave += Math.max(0.52, 1.21 - elapsed * 0.013) * (0.95 + random() * 0.1);
   }
   for (const object of objects) {
     object.distance -= speed * dt;
@@ -109,7 +152,6 @@ function update(dt) {
     bonus += 20;
   }
   objects = objects.filter((object) => object.distance > -2.7 && !object.passed);
-  byId('score').textContent = points();
 }
 
 function draw() {
@@ -171,12 +213,61 @@ function draw() {
 }
 
 function frame(now) {
-  if (state === 'playing' && lastFrame !== null) update(Math.min(0.034, (now - lastFrame) / 1000));
+  if (state === 'playing' && lastFrame !== null) {
+    accumulator += Math.min(0.1, (now - lastFrame) / 1000);
+    while (accumulator >= tick && state === 'playing') {
+      accumulator -= tick;
+      update(tick);
+    }
+    byId('score').textContent = points();
+  }
   lastFrame = now;
   draw();
   requestAnimationFrame(frame);
 }
 
+function selectMode(selected) {
+  if (mode === selected) return;
+  mode = selected;
+  state = 'intro';
+  objects = [];
+  lane = 0;
+  radius = radii[0];
+  byId('score').textContent = 0;
+  for (const name of ['classic', 'daily']) {
+    byId(name).setAttribute('aria-pressed', String(name === mode));
+  }
+  byId('dailyInfo').hidden = mode !== 'daily';
+  if (mode === 'daily') syncDate();
+  else loadRecord();
+  openPanel(mode === 'daily' ? 'Günlük parkur' : 'Enkazı atlat',
+    mode === 'daily' ? 'Bugün herkes aynı engellerle karşılaşıyor. Skorunu arkadaşlarınla paylaş.' :
+      'Gemini iki halka arasında geçir. Kırmızı enkazdan kaç, altın parçaları topla.', 'Başla');
+}
+
+async function shareScore() {
+  const label = mode === 'daily' ? 'Günlük parkur · ' + challengeDate : 'Klasik';
+  const text = 'Yörünge | ' + label + ' | ' + points() + ' puan';
+  const url = document.referrer.startsWith('https://') && /[.]itch[.]io$/.test(new URL(document.referrer).hostname)
+    ? document.referrer : publicUrl;
+  try {
+    if (navigator.share) {
+      await navigator.share({ title: 'Yörünge skorumu geç', text, url });
+      return;
+    }
+    await navigator.clipboard.writeText(text + '\n' + url);
+    shareNote.textContent = 'Skor ve bağlantı kopyalandı.';
+  } catch (error) {
+    if (error.name === 'AbortError') return;
+    shareNote.textContent = text + ' · ' + url;
+  }
+  shareNote.hidden = false;
+}
+
+loadRecord();
+byId('classic').addEventListener('click', () => selectMode('classic'));
+byId('daily').addEventListener('click', () => selectMode('daily'));
+shareButton.addEventListener('click', shareScore);
 action.addEventListener('click', start);
 switchButton.addEventListener('click', changeLane);
 canvas.addEventListener('pointerdown', changeLane);

@@ -19,21 +19,23 @@ canvas{display:block;width:100%;aspect-ratio:1;touch-action:manipulation}
 .overlay{position:absolute;inset:0;display:grid;place-content:center;text-align:center;padding:18px;background:#080e21ba}
 [hidden]{display:none!important}
 .panel{max-width:285px;padding:18px;background:#101933ef;border:1px solid #465584;border-radius:18px}
-h2{font-size:1.65rem;margin:0 0 8px}p{color:#c1cce9;line-height:1.45;margin:0 0 16px}
+.modes{display:flex;gap:8px;margin-top:16px}.modes button{flex:1}.modes [aria-pressed="true"]{background:#30456d;border-color:#8fffe1}.panel button+button{margin-top:8px}.daily{margin:8px 0 0;font-size:.875rem}.shareNote{margin:8px 0 0;overflow-wrap:anywhere;font-size:.875rem}h2{font-size:1.65rem;margin:0 0 8px}p{color:#c1cce9;line-height:1.45;margin:0 0 16px}
 button{font:inherit;font-weight:750;border:1px solid #526391;padding:10px 15px;min-height:44px;border-radius:11px;color:#eef5ff;background:#172445;cursor:pointer;touch-action:manipulation}
 button.primary{background:#8fffe1;color:#082c2a;border-color:#8fffe1}
 button:disabled{opacity:.48;cursor:default}button:focus-visible{outline:3px solid #ffe28f;outline-offset:3px}
 .bar button:first-child{flex:1}footer{margin-top:12px;color:#abb9de;font-size:.875rem;text-align:center}
 kbd{font:inherit;color:#fff}
-@media(max-height:700px) and (min-width:600px){main{width:min(100% - 32px,calc(100svh - 164px));padding:10px 0}}
+@media(max-height:700px) and (min-width:600px){main{width:min(100% - 32px,calc(100svh - 246px));padding:10px 0}}
 </style>
 </head>
 <body>
 <main>
 <header><h1>Yörünge</h1><div class="stats"><div class="stat">Puan<strong id="score">0</strong></div><div class="stat">Rekor<strong id="best">0</strong></div></div></header>
+<div class="modes" aria-label="Oyun modu"><button id="classic" aria-pressed="true">Klasik</button><button id="daily" aria-pressed="false">Günlük parkur</button></div>
+<p class="daily" id="dailyInfo" hidden></p>
 <div class="stage">
 <canvas id="board" width="600" height="600" aria-label="İki dairesel yörüngeden oluşan oyun alanı"></canvas>
-<div class="overlay" id="overlay"><div class="panel"><h2 id="heading">Enkazı atlat</h2><p id="message">Gemini iki halka arasında geçir. Kırmızı enkazdan kaç, altın parçaları topla.</p><button id="action" class="primary">Başla</button></div></div>
+<div class="overlay" id="overlay"><div class="panel"><h2 id="heading">Enkazı atlat</h2><p id="message">Gemini iki halka arasında geçir. Kırmızı enkazdan kaç, altın parçaları topla.</p><button id="action" class="primary">Başla</button><button id="share" hidden>Skoru paylaş</button><p id="shareNote" class="shareNote" role="status" hidden></p></div></div>
 </div>
 <div class="bar"><button id="switchLane" disabled>Yörünge değiştir</button><button id="pause" disabled>Duraklat</button></div>
 <footer><kbd>Boşluk</kbd> ile yörünge değiştir · <kbd>P</kbd> ile duraklat</footer>
